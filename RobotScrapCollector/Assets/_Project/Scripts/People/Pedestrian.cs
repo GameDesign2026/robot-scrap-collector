@@ -43,7 +43,7 @@ public class Pedestrian : MonoBehaviour
         transform.position = start;
         FaceTowards(end);
 
-        armPivot = transform.Find("ArmPivot");
+        armPivot = transform.Find("Visual/ArmPivot");
         if (armPivot != null) handPoint = armPivot.Find("HandPoint");
 
         if (armPivot == null || handPoint == null)
