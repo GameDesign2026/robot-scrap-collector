@@ -5,6 +5,7 @@ using Unity.Cinemachine;
 public class RockHazard : MonoBehaviour
 {
     [SerializeField] private float cooldown = 1f;   // aynı taş kaç saniye sonra tekrar düşürebilir
+    [SerializeField] private Animator anim;         // Wobble'daki Animator (taşı sallar)
 
     private CinemachineImpulseSource shake;   // sarsıntı gönderici (yoksa null)
     private float readyAt;                    // bu zamandan önce tekrar çalışmaz
@@ -33,6 +34,7 @@ public class RockHazard : MonoBehaviour
 
         // Act: seçili çöpü düşür
         storage.DropSelected();
+        if (anim != null) anim.SetTrigger("Hit");   // taş sallanır (sadece çöp gerçekten düştüyse)
         Debug.Log(name + " knocked off " + selected.name + "!");
 
         // ...ve kamerayı kısaca sars (sadece gerçekten bir şey düştüyse)
