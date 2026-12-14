@@ -206,6 +206,7 @@ MonoBehaviour:
   batteryFill: {fileID: 7728059163727558236}
   batteryText: {fileID: 7984648802271900211}
   scrapText: {fileID: 6178060879886314212}
+  scrapAnimator: {fileID: 8334999949696900380}
   chargingText: {fileID: 7111020206850419234}
   clockText: {fileID: 6200676655096171493}
   gardenText: {fileID: 6140869818929714965}
@@ -1087,6 +1088,7 @@ GameObject:
   - component: {fileID: 7540480341018191462}
   - component: {fileID: 8534338134778799019}
   - component: {fileID: 6178060879886314212}
+  - component: {fileID: 8334999949696900380}
   m_Layer: 5
   m_Name: ScrapText
   m_TagString: Untagged
@@ -1213,6 +1215,28 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!95 &8334999949696900380
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6556627119787714507}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 9d518052bfce341459ea905e2bec1721, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &7576808836046088397
 GameObject:
   m_ObjectHideFlags: 0

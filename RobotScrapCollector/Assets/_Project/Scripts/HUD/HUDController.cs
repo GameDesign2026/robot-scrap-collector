@@ -13,6 +13,7 @@ public class HUDController : MonoBehaviour
     [SerializeField] private Image batteryFill;
     [SerializeField] private TMP_Text batteryText;
     [SerializeField] private TMP_Text scrapText;
+    [SerializeField] private Animator scrapAnimator;   // W9: ScrapText'teki Animator
     [SerializeField] private TMP_Text chargingText;
     [SerializeField] private TMP_Text clockText;
     [SerializeField] private TMP_Text gardenText;
@@ -40,6 +41,7 @@ public class HUDController : MonoBehaviour
     private LivesManager livesManager;   // YENİ
     private float timer;
     private bool blinkOn;
+    private int lastScrap;               // W9: geçen karedeki Scrap
 
     void Start()
     {
@@ -55,6 +57,8 @@ public class HUDController : MonoBehaviour
 
         clock = FindFirstObjectByType<DayClock>();
         livesManager = FindFirstObjectByType<LivesManager>();
+
+        if (storage != null) lastScrap = storage.GetScrap();   // W9: oyun başında boşuna pop yapmasın
 
         SetTowOverlay(0f);   // YENİ: başta perde kapalı
     }
@@ -104,6 +108,12 @@ public class HUDController : MonoBehaviour
         int scrap = storage.GetScrap();
         scrapText.text = "Scrap: " + scrap;
         scrapText.color = (scrap < 0) ? debtColor : scrapColor;   // YENİ: borçtaysa kırmızı
+
+        if (scrap != lastScrap)   // W9: Scrap değişti mi? (teslim +, satın alma −, ceza −)
+        {
+            if (scrapAnimator != null) scrapAnimator.SetTrigger("Pop");
+            lastScrap = scrap;
+        }
     }
 
     // ----- Aşağısı 2. aşamayla aynı -----
