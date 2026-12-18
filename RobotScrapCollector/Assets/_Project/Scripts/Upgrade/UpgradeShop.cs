@@ -167,4 +167,13 @@ public class UpgradeShop : MonoBehaviour
         Debug.Log("Güçlü sopa seviye " + batPowerLevel);
         return true;
     }
+
+
+    // ===== W10 SÖZLEŞMESİ (Nazife dolduracak) =====
+    // Bir sonraki yardımcının fiyatı. -1 = alınamaz (maks ya da henüz yok)
+    public int GetHelperCost() { return -1; }
+    // Esra'nın butonu çağırır
+    public bool BuyHelper() { return false; }
+
+    
 }

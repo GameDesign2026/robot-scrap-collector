@@ -219,4 +219,12 @@ public class RobotStorage : MonoBehaviour
         Debug.Log("Ceza: -" + amount + " · Scrap: " + scrap);
     }
 
+
+    // ===== W10 SÖZLEŞMESİ (Furkan dolduracak) =====
+    // Yardımcı robot markete çöp teslim edince çağırır (Sümeyra)
+    public void AddScrap(int amount)
+    {
+    }
+    
+
 }

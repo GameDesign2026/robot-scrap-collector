@@ -293,6 +293,7 @@ GameObject:
   - component: {fileID: 8230244300824234389}
   - component: {fileID: 7644212573775005955}
   - component: {fileID: 9211887884425884995}
+  - component: {fileID: 2082307324373025770}
   m_Layer: 0
   m_Name: Robot
   m_TagString: Player
@@ -577,6 +578,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RobotAnimator
   animator: {fileID: 2124934004972412798}
+--- !u!114 &2082307324373025770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4802413251881706713}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb4bfdbbf4ef3f43a08a80e536a4e10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HelperToggle
 --- !u!1 &5302801452387568252
 GameObject:
   m_ObjectHideFlags: 0
