@@ -169,11 +169,37 @@ public class UpgradeShop : MonoBehaviour
     }
 
 
-    // ===== W10 SÖZLEŞMESİ (Nazife dolduracak) =====
-    // Bir sonraki yardımcının fiyatı. -1 = alınamaz (maks ya da henüz yok)
-    public int GetHelperCost() { return -1; }
-    // Esra'nın butonu çağırır
-    public bool BuyHelper() { return false; }
+    // ===== W10: YARDIMCI ROBOT (Nazife) =====
 
-    
+    [Header("Yardımcı Robot")]
+    [SerializeField] private int[] helperCosts = { 40, 80, 120 };
+
+    // Bir sonraki yardımcının fiyatı. -1 = alınamaz (maks ya da yönetici yok)
+    public int GetHelperCost()
+    {
+        HelperManager manager = HelperManager.Instance;
+        if (manager == null) return -1;
+
+        int count = manager.GetCount();
+        if (count >= manager.GetMaxCount()) return -1;   // 3 tane var
+        if (count >= helperCosts.Length) return -1;      // tabloda fiyat kalmadı
+        return helperCosts[count];                       // 0 → 40, 1 → 80, 2 → 120
+    }
+
+    // Esra'nın butonu çağırır
+    public bool BuyHelper()
+    {
+        int cost = GetHelperCost();
+        if (cost < 0) return false;
+        if (!storage.SpendScrap(cost)) return false;   // para yetmiyor
+
+        if (!HelperManager.Instance.SpawnHelper())
+        {
+            storage.AddScrap(cost);   // doğamadıysa parayı geri ver
+            return false;
+        }
+
+        Debug.Log("Yardımcı alındı: " + cost + " scrap");
+        return true;
+    }
 }
