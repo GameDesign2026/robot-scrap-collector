@@ -39,6 +39,7 @@ public class DayClock : MonoBehaviour
 
         if (storage != null) scrapAtDayStart = storage.GetScrap();
         if (spawner != null) spawner.SetDifficulty(day);   // YENİ: 1. günün zorluğu
+        StartDayEvent(); // W10: 1. günün olayı (Nagihan) + bant
     }
 
     void Update()
@@ -77,6 +78,7 @@ public class DayClock : MonoBehaviour
         Debug.Log("Gün " + day + " bitti · net Scrap " + scrapEarned + " · bahçede " + trashLeft + " çöp");
 
         if (move != null) move.SetControlEnabled(false);
+        if (HelperManager.Instance != null) HelperManager.Instance.SetAllPaused(true); // W10: yardımcılar dursun
         if (summary != null) summary.Show(day, scrapEarned, trashLeft, success);
     }
 
@@ -121,6 +123,8 @@ public class DayClock : MonoBehaviour
         if (spawner != null) spawner.SetDifficulty(day);   // YENİ: her gün biraz daha zor
 
         if (summary != null) summary.Hide();
+        if (HelperManager.Instance != null) HelperManager.Instance.SetAllPaused(false); // W10: yardımcılar devam
+        StartDayEvent(); // W10: yeni günün olayı
         if (move != null) move.SetControlEnabled(true);
 
         Debug.Log("Gün " + day + " başladı");
@@ -133,6 +137,16 @@ public class DayClock : MonoBehaviour
 
         hour = Mathf.Min(hour + hours, endHour);
         if (hour >= endHour) EndDay();
+    }
+
+    // W10: günün olayını Nagihan'ın yöneticisinden iste ve HUD'da duyur
+    private void StartDayEvent()
+    {
+        if (DayEventManager.Instance == null) return; // sahnede yönetici yoksa olay yok
+        DayEventData dayEvent = DayEventManager.Instance.PickNewEvent(day);
+        if (dayEvent == null) return;
+        HUDController hud = FindFirstObjectByType<HUDController>();
+        if (hud != null) hud.ShowEventBanner(dayEvent);
     }
 
     // ----- HATA AYIKLAMA -----

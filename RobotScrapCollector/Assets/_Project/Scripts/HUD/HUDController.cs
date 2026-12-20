@@ -22,6 +22,14 @@ public class HUDController : MonoBehaviour
     [SerializeField] private Image towOverlay;         // YENİ: siyah perde
     [SerializeField] private TMP_Text towText;         // YENİ: "ROBOT ÇEKİLDİ!"
 
+    [Header("W10: Günlük olay bandı ve yardımcılar")]
+    [SerializeField] private Animator bannerAnimator;      // EventBanner'daki Animator
+    [SerializeField] private Image bannerBackground;       // EventBanner'ın kendi Image'ı
+    [SerializeField] private TMP_Text bannerTitle;         // "Festival Günü"
+    [SerializeField] private TMP_Text bannerDescription;   // "2 kat yaya..."
+    [SerializeField] private TMP_Text eventText;           // köşede küçük: bugünün olayı
+    [SerializeField] private TMP_Text helperText;          // "Yardımcı: 2/3"
+
     [Header("Renkler")]
     [SerializeField] private Color highColor = new Color(0.24f, 0.86f, 0.52f);
     [SerializeField] private Color midColor = new Color(1f, 0.84f, 0.31f);
@@ -69,6 +77,49 @@ public class HUDController : MonoBehaviour
         UpdateScrap();
         UpdateDay();
         UpdateLives();   // YENİ
+        UpdateHelpers(); // W10
+    }
+
+    // ===== W10 =====
+    // DayClock her sabah çağırır: bandı doldur ve kaydır
+    public void ShowEventBanner(DayEventData dayEvent)
+    {
+        if (dayEvent == null) return;
+
+        if (bannerTitle != null) bannerTitle.text = dayEvent.GetDisplayName();
+        if (bannerDescription != null) bannerDescription.text = dayEvent.GetDescription();
+
+        if (bannerBackground != null)
+        {
+            Color c = dayEvent.GetColor();
+            c.a = 0.9f;   // hafif saydam
+            bannerBackground.color = c;
+        }
+
+        if (eventText != null) eventText.text = dayEvent.GetDisplayName();
+        if (bannerAnimator != null) bannerAnimator.SetTrigger("Show");
+    }
+
+    private void UpdateHelpers()
+    {
+        if (helperText == null) return;
+
+        HelperManager manager = HelperManager.Instance;
+        if (manager == null || manager.GetCount() == 0)
+        {
+            helperText.text = "";   // hiç yardımcı yoksa gösterme
+            return;
+        }
+
+        helperText.text = "Yardımcı: " + manager.GetCount() + "/" + manager.GetMaxCount();
+    }
+
+    [ContextMenu("TEST: Olay bandını göster")]
+    private void DebugBanner()
+    {
+        if (bannerTitle != null) bannerTitle.text = "Festival Günü";
+        if (bannerDescription != null) bannerDescription.text = "Yollar kalabalık: 2 kat yaya!";
+        if (bannerAnimator != null) bannerAnimator.SetTrigger("Show");
     }
 
     // ----- YENİ: canlar -----
