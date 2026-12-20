@@ -235,6 +235,8 @@ public class TrashItem : MonoBehaviour
     public void OnDropped(Vector3 position, Vector3 throwDirection)
     {
         state = State.OnGround;
+        claimedBy = null;     // W10: yere yeni atıldı, kimsenin değil
+        unreachable = false;  // W10: yeni yerine belki ulaşılabilir
         transform.position = position;
 
         visual.gameObject.SetActive(true);
@@ -284,5 +286,28 @@ public class TrashItem : MonoBehaviour
     public void SetSpawner(TrashSpawner newSpawner)
     {
         spawner = newSpawner;
+    }
+
+    // ===== W10: YARDIMCI ROBOT =====
+
+    private HelperRobot claimedBy;   // bu çöpe giden yardımcı (yoksa null)
+    private bool unreachable;        // yardımcıların ulaşamadığı yerde mi?
+
+    public bool IsClaimed() { return claimedBy != null; }
+    public bool IsUnreachable() { return unreachable; }
+    public void MarkUnreachable() { unreachable = true; }
+
+    // Yardımcı "bu çöpe ben gidiyorum" der. Başkası sahiplendiyse false.
+    public bool TryClaim(HelperRobot helper)
+    {
+        if (claimedBy != null && claimedBy != helper) return false;
+        claimedBy = helper;
+        return true;
+    }
+
+    // Yardımcı vazgeçti (çöpü kaybetti, kapatıldı...)
+    public void ReleaseClaim(HelperRobot helper)
+    {
+        if (claimedBy == helper) claimedBy = null;
     }
 }

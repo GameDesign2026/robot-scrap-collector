@@ -51,4 +51,27 @@ public class GardenTracker : MonoBehaviour
         return point.x >= gardenMin.x && point.x <= gardenMax.x
             && point.z >= gardenMin.y && point.z <= gardenMax.y;
     }
+
+    // W10: Yardımcı robot sorar: bu noktaya en yakın, alınabilir, kimsenin gitmediği çöp
+    public TrashItem FindNearestFree(Vector3 from)
+    {
+        TrashItem best = null;
+        float bestDistance = float.MaxValue;
+
+        foreach (TrashItem item in items)
+        {
+            if (item == null) continue;               // bu karede silinmiş olabilir
+            if (!item.CanBePickedUp()) continue;      // havada / yeni düştü
+            if (item.IsClaimed()) continue;           // başka yardımcı gidiyor
+            if (item.IsUnreachable()) continue;       // oraya yol yok
+
+            float distance = (item.transform.position - from).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = item;
+            }
+        }
+        return best;   // hiç yoksa null
+    }
 }
