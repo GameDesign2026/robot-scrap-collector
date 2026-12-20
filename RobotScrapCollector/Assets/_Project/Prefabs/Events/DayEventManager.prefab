@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2937469450671851164
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1160468909892838543}
+  - component: {fileID: 909669695534486445}
+  m_Layer: 0
+  m_Name: DayEventManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1160468909892838543
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2937469450671851164}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &909669695534486445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2937469450671851164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e88a51844084d7745a9ebdd7b45b551c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayEventManager
+  normalDay: {fileID: 11400000, guid: 003515e2fa4f6f040b424b5ac2f74a72, type: 2}
+  events:
+  - {fileID: 11400000, guid: 003515e2fa4f6f040b424b5ac2f74a72, type: 2}
+  - {fileID: 11400000, guid: 4e05de87045413d4aa15077977ada9c8, type: 2}
+  - {fileID: 11400000, guid: 2cd6f0da2092ea440a0f4791f0b84f40, type: 2}
+  - {fileID: 11400000, guid: 7b5cbf465b1aec14e9ecbee06c8eee3a, type: 2}
+  forceEvent: {fileID: 0}

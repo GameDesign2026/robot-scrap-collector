@@ -1,4 +1,5 @@
 
+
 using UnityEngine;
 
 [System.Serializable]
@@ -92,7 +93,7 @@ public class PedestrianSpawner : MonoBehaviour
         // Saat SIÇRADIYSA (oyunun ilk karesi, çekici): bu kareyi yok say
         if (passed > maxHourStep) return;
 
-        pending += pedestriansPerHour.Evaluate(hour) * difficulty * passed;
+        pending += pedestriansPerHour.Evaluate(hour) * difficulty * EventMultiplier() * passed;
 
         while (pending >= 1f)
         {
@@ -166,7 +167,7 @@ public class PedestrianSpawner : MonoBehaviour
     public TrashItem PickTrashPrefab()
     {
         if (trashTable == null) return null;
-        TrashData data = trashTable.PickRandom(rareBoost);
+        TrashData data = trashTable.PickRandom(rareBoost + EventRareBonus());
         if (data == null) return null;
         return data.GetPrefab();
     }
@@ -202,6 +203,34 @@ public class PedestrianSpawner : MonoBehaviour
         {
             Destroy(transform.GetChild(i).gameObject);
         }
-        pending = 0f;
+        pending = 0f; }
+    // ===== W10: GÜNLÜK OLAYLAR =====
+    private DayEventData CurrentEvent()
+    {
+        if (DayEventManager.Instance == null) return null;
+        return DayEventManager.Instance.GetCurrent();
+    }
+    private float EventMultiplier()
+    {
+        DayEventData e = CurrentEvent();
+        return e != null ? e.GetPedestrianMultiplier() : 1f;
+    }
+    private float EventRareBonus()
+    {
+        DayEventData e = CurrentEvent();
+        return e != null ? e.GetRareBonus() : 0f;
+    }
+    // Yaya çağırır: rüzgârlı günde çöpün GERÇEKTEN düşeceği yer (halka eski yerde kalır)
+    public Vector3 ApplyWind(Vector3 point)
+    {
+        DayEventData e = CurrentEvent();
+        float wind = e != null ? e.GetWindStrength() : 0f;
+        if (wind <= 0f) return point;
+        Vector2 offset = Random.insideUnitCircle * wind;     // en fazla 'wind' metre, rastgele yöne
+        Vector3 moved = point + new Vector3(offset.x, 0f, offset.y);
+        moved.x = Mathf.Clamp(moved.x, targetMin.x, targetMax.x);   // bahçeden çıkmasın
+        moved.z = Mathf.Clamp(moved.z, targetMin.y, targetMax.y);
+        if (IsInNoTargetZone(moved)) return point;           // marketin dibine düşmesin
+        return moved;
     }
 }

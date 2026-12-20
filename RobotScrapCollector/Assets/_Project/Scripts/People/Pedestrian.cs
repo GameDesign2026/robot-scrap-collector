@@ -184,18 +184,14 @@ public class Pedestrian : MonoBehaviour
     {
         TrashItem prefab = spawner.PickTrashPrefab();
         if (prefab == null) return;
-
         Vector3 from = handPoint.position;
-
-        // Uçuş süresini önce hesapla: hem hız hem işaret aynı süreyi kullanır
-        float flightTime = FlightTimeFor(from, target);
-        Vector3 velocity = BallisticVelocity(from, target, flightTime);
-
+        Vector3 landing = spawner.ApplyWind(target);              // W10: rüzgâr varsa kayar
+        float flightTime = FlightTimeFor(from, landing);          // W10: target → landing
+        Vector3 velocity = BallisticVelocity(from, landing, flightTime);   // W10: target → landing
         TrashItem trash = Instantiate(prefab, from, Quaternion.identity);
         trash.SetThrower(this);
         trash.Launch(velocity);
-
-        // Düşeceği yere küçülen halka
+        // Halka yayanın NİŞAN ALDIĞI yerde: rüzgârlı günde çöp halkadan sapar
         LandingMarker marker = spawner.CreateMarker(target, flightTime);
         if (marker != null) trash.SetMarker(marker.gameObject);
     }
