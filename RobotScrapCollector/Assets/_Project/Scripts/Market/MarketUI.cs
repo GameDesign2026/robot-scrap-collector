@@ -15,6 +15,7 @@ public class MarketUI : MonoBehaviour
     [SerializeField] private TMP_Text speedInfo;
     [SerializeField] private TMP_Text magnetInfo;     // YENİ
     [SerializeField] private TMP_Text batInfo;        // YENİ
+    [SerializeField] private TMP_Text helperInfo;
 
     [Header("Butonlar")]
     [SerializeField] private Button slotButton;
@@ -22,6 +23,7 @@ public class MarketUI : MonoBehaviour
     [SerializeField] private Button speedButton;
     [SerializeField] private Button magnetButton;     // YENİ
     [SerializeField] private Button batButton;        // YENİ
+    [SerializeField] private Button helperButton;
     [SerializeField] private Button closeButton;
 
     private UpgradeShop shop;
@@ -35,7 +37,8 @@ public class MarketUI : MonoBehaviour
         batteryButton.onClick.AddListener(OnBuyBattery);
         speedButton.onClick.AddListener(OnBuySpeed);
         magnetButton.onClick.AddListener(OnBuyMagnet);    // YENİ
-        batButton.onClick.AddListener(OnBuyBat);          // YENİ
+        batButton.onClick.AddListener(OnBuyBat);
+        if (helperButton != null) helperButton.onClick.AddListener(OnBuyHelper);         
         closeButton.onClick.AddListener(Close);
 
         panel.SetActive(false);
@@ -83,6 +86,7 @@ public class MarketUI : MonoBehaviour
     private void OnBuySpeed()   { if (shop == null) return; shop.BuySpeed();    Refresh(); }
     private void OnBuyMagnet()  { if (shop == null) return; shop.BuyMagnet();   Refresh(); }   // YENİ
     private void OnBuyBat()     { if (shop == null) return; shop.BuyBatPower(); Refresh(); }   // YENİ
+    private void OnBuyHelper()  { if (shop == null) return; shop.BuyHelper();   Refresh(); }
 
     private void Refresh()
     {
@@ -96,6 +100,7 @@ public class MarketUI : MonoBehaviour
         SetRow(speedInfo, speedButton, shop.GetSpeedCost(), scrap);
         SetRow(magnetInfo, magnetButton, shop.GetMagnetCost(), scrap);      // YENİ
         SetRow(batInfo, batButton, shop.GetBatPowerCost(), scrap);          // YENİ
+        SetRow(helperInfo, helperButton, shop.GetHelperCost(), scrap);      // W10
     }
 
     private void SetRow(TMP_Text info, Button button, int cost, int scrap)
