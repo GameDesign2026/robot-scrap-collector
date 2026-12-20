@@ -77,7 +77,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d445aaa77de3b04f8264a851be9ad2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HelperManager
-  helperPrefab: {fileID: 0}
+  helperPrefab: {fileID: 3900267143875977966, guid: dc052c4c361329740807b7e4a2fbd36f, type: 3}
   spawnPoint: {fileID: 1928467913096526836}
   dropPoint: {fileID: 2017373853153032836}
   maxCount: 3
