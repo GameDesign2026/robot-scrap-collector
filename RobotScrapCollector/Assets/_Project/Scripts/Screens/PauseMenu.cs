@@ -17,6 +17,7 @@ public class PauseMenu : MonoBehaviour
     private MarketUI market;
     private DaySummaryUI summary;
     private GameOverUI gameOver;
+    private RobotMove robotMove;    // YENİ
 
     void Awake()
     {
@@ -32,6 +33,7 @@ public class PauseMenu : MonoBehaviour
         market = FindFirstObjectByType<MarketUI>(FindObjectsInactive.Include);
         summary = FindFirstObjectByType<DaySummaryUI>(FindObjectsInactive.Include);
         gameOver = FindFirstObjectByType<GameOverUI>(FindObjectsInactive.Include);
+        robotMove = FindFirstObjectByType<RobotMove>();   // YENİ
     }
 
     void Update()
@@ -59,6 +61,7 @@ public class PauseMenu : MonoBehaviour
 
         Time.timeScale = 0f;   // her şey durur
         panel.SetActive(true);
+        if (robotMove != null) robotMove.SetControlEnabled(false);   // YENİ
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -69,6 +72,7 @@ public class PauseMenu : MonoBehaviour
         paused = false;
         Time.timeScale = 1f;
         panel.SetActive(false);
+        if (robotMove != null) robotMove.SetControlEnabled(true);    // YENİ
 
         // Duraklatmadan önce kilitliyse tekrar kilitle
         if (cursorWasLocked)
