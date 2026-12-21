@@ -359,7 +359,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RobotBattery
   maxBattery: 100
-  chargePerSecond: 25
+  chargePerSecond: 99
 --- !u!114 &1081292056096895530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -503,6 +503,7 @@ MonoBehaviour:
   batRadii:
   - 1.4
   - 1.8
+  helperCosts: 280000005000000078000000
 --- !u!114 &109727094705832692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -561,7 +562,7 @@ MonoBehaviour:
   swingTime: 0.18
   returnTime: 0.25
   cooldown: 0.15
-  hitRadius: 1
+  hitRadius: 1.5
   hitSpeed: 16
   hitLift: 7
   hitFx: {fileID: 271151440867477190, guid: 4f2e98095b8f3444f97cbd9de0bd332b, type: 3}
@@ -590,6 +591,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eb4bfdbbf4ef3f43a08a80e536a4e10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HelperToggle
+  range: 3
 --- !u!1 &5302801452387568252
 GameObject:
   m_ObjectHideFlags: 0
