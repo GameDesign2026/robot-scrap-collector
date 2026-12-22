@@ -18,6 +18,7 @@ public class TrashItem : MonoBehaviour
     [SerializeField] private float pickupDelay = 0.5f;
     [SerializeField] private float throwForce = 3f;
     [SerializeField] private float maxAirTime = 5f;
+    [SerializeField] private float airGravity = 0.5f;   // W11: havadaki yerçekimi (yarısı)
 
     [Header("Efektler (YENİ)")]
     [SerializeField] private GameObject landDustFx;    // FX_Dust
@@ -90,6 +91,12 @@ public class TrashItem : MonoBehaviour
 
     void FixedUpdate()
     {
+        // W11: atılan çöp havada yavaş düşsün (vurulan normal düşer)
+        if (state == State.InAir && !wasHit)
+        {
+            rb.AddForce(Physics.gravity * (airGravity - 1f), ForceMode.Acceleration);
+        }
+
         if (state != State.OnGround) return;
         if (rb.isKinematic) return;
         if (Time.time < canPickUpAt) return;
@@ -128,7 +135,7 @@ public class TrashItem : MonoBehaviour
         bodyCollider.enabled = true;
 
         rb.isKinematic = false;
-        rb.linearVelocity = velocity;
+        rb.linearVelocity = velocity * Mathf.Sqrt(airGravity);   // W11: aynı yer, daha yavaş
     }
 
     public bool IsInAir()
@@ -139,6 +146,13 @@ public class TrashItem : MonoBehaviour
     private void Land()
     {
         RemoveMarker();   // YENİ: yere değdi, halka gitsin
+
+        // W11: vurulmuş çöp bahçeye geri düşerse yok olsun (2. kez para olmasın)
+        if (wasHit)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
         if (GardenTracker.Instance != null && !GardenTracker.Instance.IsInsideGarden(transform.position))
         {

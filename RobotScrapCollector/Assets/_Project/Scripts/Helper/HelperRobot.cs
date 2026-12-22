@@ -10,6 +10,7 @@ public class HelperRobot : MonoBehaviour
     [SerializeField] private float pickupDistance = 0.9f;   // çöpe bu kadar yaklaşınca alır
     [SerializeField] private float dropDistance = 1.2f;     // teslim noktasına bu kadar yaklaşınca teslim eder
     [SerializeField] private float searchInterval = 0.5f;   // boştayken kaç saniyede bir çöp arasın
+    [SerializeField] private float giveUpTime = 15f;        // W11: bir çöpe en fazla bu kadar sn
 
     [Header("Sandbox testi (Main'de KAPALI kalsın)")]
     [SerializeField] private bool initOnStartForTest = false;
@@ -25,6 +26,7 @@ public class HelperRobot : MonoBehaviour
     private bool initialized;
     private bool paused;
     private float searchTimer;
+    private float goingTimer;      // W11: bu çöpe kaç saniyedir gidiyorum
 
     void Awake()
     {
@@ -65,7 +67,7 @@ public class HelperRobot : MonoBehaviour
         else
         {
             ReleaseTarget();                    // gittiğim çöpü bırak
-            if (agent.isOnNavMesh) agent.ResetPath();
+            StopMoving();                       // W11: aynı işi yapan yeni fonksiyon
             state = State.Off;                  // dur
         }
         UpdateLight();
@@ -119,6 +121,7 @@ public class HelperRobot : MonoBehaviour
         if (!nearest.TryClaim(this)) return;    // son anda başkası aldı
 
         target = nearest;
+        goingTimer = 0f;                        // W11: sayacı sıfırla
         GoTo(target.transform.position);
         state = State.GoingToTrash;
     }
@@ -129,6 +132,8 @@ public class HelperRobot : MonoBehaviour
         if (target == null || !target.CanBePickedUp())
         {
             ReleaseTarget();
+            StopMoving();                       // W11: eski yere sürmeye devam etme
+            searchTimer = 0f;                   // W11: hemen yeni çöp ara
             state = State.Idle;
             return;
         }
@@ -136,21 +141,36 @@ public class HelperRobot : MonoBehaviour
         // Yol hesaplandı ama hedefe tam ulaşmıyor: bu çöp ulaşılamaz
         if (!agent.pathPending && agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
-            target.MarkUnreachable();
-            ReleaseTarget();
-            state = State.Idle;
+            GiveUp();                           // W11: ortak fonksiyon
             return;
         }
 
-        if (FlatDistance(target.transform.position) > pickupDistance) return;
-
         // Yeterince yakınız: al
-        target.OnPickedUp();                    // gizlenir, sayaçtan düşer
-        carried = target;
-        target = null;
+        if (FlatDistance(target.transform.position) <= pickupDistance)
+        {
+            target.OnPickedUp();                // gizlenir, sayaçtan düşer
+            carried = target;
+            target = null;
 
-        GoTo(dropPoint);
-        state = State.ReturningToMarket;
+            GoTo(dropPoint);
+            state = State.ReturningToMarket;
+            return;
+        }
+
+        // W11: Yolun sonuna vardım ama çöp hâlâ uzakta (ör. duvarın öbür tarafında)
+        bool arrived = !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+        if (arrived)
+        {
+            GiveUp();
+            return;
+        }
+
+        // W11: Çok uzun sürdü (takıldım)
+        goingTimer += Time.deltaTime;
+        if (goingTimer >= giveUpTime)
+        {
+            GiveUp();
+        }
     }
 
     private void UpdateReturning()
@@ -162,6 +182,22 @@ public class HelperRobot : MonoBehaviour
     }
 
     // ===== YARDIMCILAR =====
+
+    // W11: Bu çöpe ulaşamıyorum: işaretle, bırak, başka çöp ara
+    private void GiveUp()
+    {
+        if (target != null) target.MarkUnreachable();
+        ReleaseTarget();
+        StopMoving();
+        searchTimer = 0f;
+        state = State.Idle;
+    }
+
+    // W11: NavMesh'teki yolu iptal et (robot olduğu yerde durur)
+    private void StopMoving()
+    {
+        if (agent.isOnNavMesh) agent.ResetPath();
+    }
 
     private void Deliver()
     {
