@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Cinemachine;
+using UnityEngine.Rendering; // W11: ShadowCastingMode için
 
 // SAHİBİ: Hamza — FPS ve üçüncü şahıs kamera arasında geçiş
 public class CameraRig : MonoBehaviour
@@ -11,6 +12,7 @@ public class CameraRig : MonoBehaviour
 
     private InputAction toggleAction;   // V tuşu
     private bool firstPerson;
+    private Renderer[] robotParts;      // W11: robotun görünen parçaları (Visual'ın altı)
 
     void Start()
     {
@@ -23,6 +25,10 @@ public class CameraRig : MonoBehaviour
 
             fpsCamera.Follow = pivot;
             tpsCamera.Follow = pivot;
+
+            // W11: robotun gövdesini, başını, gözünü, paletlerini bul
+            Transform visual = robot.transform.Find("Visual");
+            if (visual != null) robotParts = visual.GetComponentsInChildren<Renderer>();
         }
         else
         {
@@ -49,6 +55,19 @@ public class CameraRig : MonoBehaviour
         // Hocanın CameraZone kuralı: açık olan sanal kamera kazanır
         fpsCamera.gameObject.SetActive(useFirstPerson);
         tpsCamera.gameObject.SetActive(!useFirstPerson);
+
+        HideRobotParts(useFirstPerson); // W11
+    }
+
+    // W11: FPS'te robotun kendi parçaları kameraya girmesin ama gölgesi yerde kalsın
+    private void HideRobotParts(bool hide)
+    {
+        if (robotParts == null) return;
+
+        foreach (Renderer part in robotParts)
+        {
+            part.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+        }
     }
 
     // Şu an FPS'te miyiz? (ileride başka script'ler sorabilir)
