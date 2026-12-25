@@ -14,6 +14,7 @@ public class DayEventData : ScriptableObject
     [SerializeField] private float mudScale = 1f;               // çamur büyüklüğü (yağmur 1.6)
     [Header("Seçilme")]
     [SerializeField] private float chance = 1f;                 // ağırlık: büyük = sık
+    [SerializeField] private int minDay = 1;                    // W11: en erken bu gün gelir
     public string GetDisplayName() { return displayName; }
     public string GetDescription() { return description; }
     public Color GetColor() { return color; }
@@ -22,8 +23,15 @@ public class DayEventData : ScriptableObject
     public float GetWindStrength() { return windStrength; }
     public float GetMudScale() { return mudScale; }
     public float GetChance() { return chance; }
+    public int GetMinDay() { return minDay; }                   // W11
     // Inspector'da saçma değer girilirse düzelt
     void OnValidate()
     {
+        if (pedestrianMultiplier < 0f) pedestrianMultiplier = 0f;
+        if (rareBonus < 0f) rareBonus = 0f;
+        if (windStrength < 0f) windStrength = 0f;
+        if (mudScale < 0.1f) mudScale = 0.1f;
+        if (chance < 0f) chance = 0f;
+        if (minDay < 1) minDay = 1;                             // W11
     }
 }

@@ -1058,9 +1058,6 @@ MonoBehaviour:
   emptyColor: {r: 0, g: 0, b: 0, a: 0.47}
   lockedColor: {r: 0, g: 0, b: 0, a: 0.9}
   selectedColor: {r: 1, g: 1, b: 1, a: 0.6}
-  normalColor: {r: 0.42, g: 0.39, b: 0.35, a: 1}
-  metalColor: {r: 0.85, g: 0.47, b: 0.17, a: 1}
-  electronicColor: {r: 0.18, g: 0.8, b: 0.44, a: 1}
 --- !u!1 &6656598344864971254
 GameObject:
   m_ObjectHideFlags: 0
@@ -1543,7 +1540,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 440, y: 100}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &8613043354687810428
 MonoBehaviour:

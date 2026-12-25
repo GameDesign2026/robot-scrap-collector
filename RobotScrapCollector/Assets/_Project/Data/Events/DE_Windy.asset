@@ -20,3 +20,4 @@ MonoBehaviour:
   windStrength: 3
   mudScale: 1
   chance: 2
+  minDay: 2

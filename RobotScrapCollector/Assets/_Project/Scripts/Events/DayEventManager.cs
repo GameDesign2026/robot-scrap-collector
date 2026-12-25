@@ -23,7 +23,7 @@ public class DayEventManager : MonoBehaviour
     {
         if (forceEvent != null) current = forceEvent;
         else if (day <= 1) current = normalDay;          // ilk gün sakin
-        else current = PickWeighted();
+        else current = PickWeighted(day);                // W11: hangi gün olduğunu da ver
         if (current != null) Debug.Log("Gün " + day + " olayı: " + current.GetDisplayName());
         return current;
     }
@@ -32,23 +32,32 @@ public class DayEventManager : MonoBehaviour
         return current;
     }
     // TrashTable'daki yöntem: şansı büyük olan daha sık çıkar
-    private DayEventData PickWeighted()
+    private DayEventData PickWeighted(int day)
     {
         if (events == null || events.Length == 0) return normalDay;
+        DayEventData yesterday = current;                // W11: dünkü olay
         float total = 0f;
         foreach (DayEventData e in events)
         {
-            if (e != null) total += e.GetChance();
+            if (CanPick(e, day, yesterday)) total += e.GetChance();   // W11
         }
         if (total <= 0f) return normalDay;
         float roll = Random.Range(0f, total);
         float cumulative = 0f;
         foreach (DayEventData e in events)
         {
-            if (e == null) continue;
+            if (!CanPick(e, day, yesterday)) continue;   // W11: yukarıdakiyle aynı kural
             cumulative += e.GetChance();
             if (roll < cumulative) return e;
         }
         return normalDay;
+    }
+    // W11: Bu olay bugün seçilebilir mi?
+    private bool CanPick(DayEventData e, int day, DayEventData yesterday)
+    {
+        if (e == null) return false;
+        if (day < e.GetMinDay()) return false;                // festival 4. günden önce gelmez
+        if (e == yesterday && e != normalDay) return false;   // aynı özel olay üst üste gelmez
+        return true;
     }
 }
