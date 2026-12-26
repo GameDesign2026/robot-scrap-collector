@@ -24,6 +24,7 @@ public class BatController : MonoBehaviour
     [SerializeField] private float hitRadius = 1.0f;   // HitPoint'in etrafında vuruş alanı (güçlü sopa büyütür)
     [SerializeField] private float hitSpeed = 16f;     // çöpü ne kadar hızlı fırlatır
     [SerializeField] private float hitLift = 7f;       // ne kadar yukarı
+    [SerializeField] private int rewardMultiplier = 2; // W11: ödül = çöp değeri × bu
 
     [Header("Efekt")]
     [SerializeField] private GameObject hitFx;         // FX_HitSparks
@@ -33,6 +34,7 @@ public class BatController : MonoBehaviour
     private InputAction attackAction;
     private CinemachineImpulseSource impulse;
     private List<TrashItem> hitThisSwing = new List<TrashItem>();
+    private RobotStorage storage;   // W11: Furkan'ın deposu (scrap buraya eklenir)
 
     void Start()
     {
@@ -43,6 +45,7 @@ public class BatController : MonoBehaviour
         if (bat == null) Debug.LogWarning("BatController: robotun içinde 'Bat' bulunamadı");
 
         attackAction = InputSystem.actions.FindAction("Attack");
+        storage = GetComponent<RobotStorage>();   // W11: aynı robotun üzerinde
 
         // Kamera sarsıntısı göndericisi: robotta yoksa kendimiz ekleyelim
         impulse = GetComponent<CinemachineImpulseSource>();
@@ -125,6 +128,7 @@ public class BatController : MonoBehaviour
     private void Hit(TrashItem item)
     {
         Vector3 position = item.transform.position;
+        int reward = item.GetValue() * rewardMultiplier;   // W11: vurulmadan önce değerini al
 
         // Bahçenin ortasından dışarı doğru
         Vector3 outward = position;
@@ -142,11 +146,13 @@ public class BatController : MonoBehaviour
         Vector3 velocity = direction * hitSpeed + Vector3.up * hitLift;
 
         item.HitAway(velocity);
+        if (storage != null && reward > 0) storage.AddScrap(reward);   // W11: ödül
 
         // Hissettir: kıvılcım, sarsıntı, yazı
         if (hitFx != null) Instantiate(hitFx, position, Quaternion.identity);
         if (impulse != null) impulse.GenerateImpulse();
-        FloatingText.Spawn(position + Vector3.up * 0.5f, "VURDUN!", new Color(1f, 0.6f, 0.1f));
+        // W11: yazıda ödül de görünsün
+        FloatingText.Spawn(position + Vector3.up * 0.5f, "VURDUN! +" + reward, new Color(1f, 0.6f, 0.1f));
     }
 
     // ----- YARDIMCILAR -----
