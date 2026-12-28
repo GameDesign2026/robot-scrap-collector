@@ -146,6 +146,7 @@ public class BatController : MonoBehaviour
         Vector3 velocity = direction * hitSpeed + Vector3.up * hitLift;
 
         item.HitAway(velocity);
+        AudioManager.PlayAt("bat_hit", position);   // SES
         if (storage != null && reward > 0) storage.AddScrap(reward);   // W11: ödül
 
         // Hissettir: kıvılcım, sarsıntı, yazı

@@ -205,6 +205,7 @@ public class HelperRobot : MonoBehaviour
 
         int value = carried.GetValue();
         if (storage != null) storage.AddScrap(value);    // Furkan'ın fonksiyonu
+        AudioManager.PlayAt("helper_deliver", transform.position, 0.7f);   // SES
 
         FloatingText.Spawn(transform.position + Vector3.up * 1.2f, "+" + value, new Color(1f, 0.84f, 0.31f));
 

@@ -85,6 +85,7 @@ public class HUDController : MonoBehaviour
     public void ShowEventBanner(DayEventData dayEvent)
     {
         if (dayEvent == null) return;
+        AudioManager.Play("new_day");   // SES
 
         if (bannerTitle != null) bannerTitle.text = dayEvent.GetDisplayName();
         if (bannerDescription != null) bannerDescription.text = dayEvent.GetDescription();

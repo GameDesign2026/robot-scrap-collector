@@ -53,6 +53,7 @@ public class MarketUI : MonoBehaviour
 
         panel.SetActive(true);
         if (move != null) move.SetControlEnabled(false);
+        AudioManager.Play("market_open");   // SES
         Refresh();
         RefreshPrompt();
     }
@@ -61,6 +62,7 @@ public class MarketUI : MonoBehaviour
     {
         panel.SetActive(false);
         if (move != null) move.SetControlEnabled(true);
+        AudioManager.Play("market_close");   // SES
         RefreshPrompt();
     }
 

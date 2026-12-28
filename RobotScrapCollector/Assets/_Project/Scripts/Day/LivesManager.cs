@@ -59,6 +59,7 @@ public class LivesManager : MonoBehaviour
     {
         towing = true;
         lives--;
+        AudioManager.Play("life_lost");   // SES
         Debug.Log("Batarya bitti! Kalan can: " + lives);
 
         if (move != null) move.SetControlEnabled(false);
@@ -116,6 +117,7 @@ public class LivesManager : MonoBehaviour
     private void ShowGameOver()
     {
         gameOver = true;
+        AudioManager.Play("game_over");   // SES
         if (hud != null) hud.SetTowOverlay(0f);
 
         int day = clock != null ? clock.GetDay() : 1;

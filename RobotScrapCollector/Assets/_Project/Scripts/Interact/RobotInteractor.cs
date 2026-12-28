@@ -62,6 +62,7 @@ public class RobotInteractor : MonoBehaviour
         if (storage.TryAddItem(current))
         {
             current.OnPickedUp();   // çöpü gizle (TryAddItem sadece slota koyar)
+            AudioManager.Play("pickup");   // SES
             current = null;
             SetPrompt("");
         }

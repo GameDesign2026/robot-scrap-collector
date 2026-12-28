@@ -12,6 +12,7 @@ public class LowBatteryWarning : MonoBehaviour
     private Color normalColor;   // gözün normal rengi (oyun başında kaydedilir)
     private float timer;         // yanıp sönme sayacı
     private bool redOn;          // şu an kırmızı mı?
+    private bool warned;         // SES: uyarı sesi bu düşüşte çaldı mı?
 
     void Awake()
     {
@@ -44,10 +45,12 @@ public class LowBatteryWarning : MonoBehaviour
             eyeRenderer.material.color = normalColor;
             timer = 0f;
             redOn = false;
+            warned = false;   // SES: şarj olunca tekrar uyarabilsin
             return;
         }
 
         // 3) Batarya az: yanıp sön
+        if (!warned) { warned = true; AudioManager.Play("low_battery"); }   // SES: bir kez
         timer += Time.deltaTime;
         if (timer >= blinkInterval)
         {

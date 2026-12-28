@@ -165,6 +165,7 @@ public class TrashItem : MonoBehaviour
         canPickUpAt = Time.time + 0.3f;
 
         SpawnFx(landDustFx, transform.position);   // YENİ: toz
+        AudioManager.PlayAt("trash_land", transform.position, 0.6f);   // SES
 
         if (GardenTracker.Instance != null) GardenTracker.Instance.Register(this);
     }

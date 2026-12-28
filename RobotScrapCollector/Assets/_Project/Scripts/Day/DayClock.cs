@@ -59,6 +59,7 @@ public class DayClock : MonoBehaviour
     private void EndDay()
     {
         dayOver = true;
+        AudioManager.Play("day_end");   // SES
 
         int trashLeft = 0;
         if (GardenTracker.Instance != null) trashLeft = GardenTracker.Instance.GetCount();

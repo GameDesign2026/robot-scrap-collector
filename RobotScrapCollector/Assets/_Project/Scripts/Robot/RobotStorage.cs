@@ -145,6 +145,7 @@ public class RobotStorage : MonoBehaviour
 
         scrap += total;
         Debug.Log("Delivered " + total + " · Scrap: " + scrap);
+        AudioManager.Play("deliver");   // SES
 
         FloatingText.Spawn(
             transform.position + Vector3.up * 2f,
@@ -168,6 +169,7 @@ public class RobotStorage : MonoBehaviour
         if (amount < 0) return false;
         if (scrap < amount) return false;   // yetmiyor
         scrap -= amount;
+        AudioManager.Play("buy");   // SES: her satın alma buradan geçer
         return true;
     }
 

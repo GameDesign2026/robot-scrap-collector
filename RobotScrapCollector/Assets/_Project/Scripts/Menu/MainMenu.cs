@@ -25,6 +25,15 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadScene(gameSceneName);
     }
 
+    // Müzik lisansı isim vermeyi istiyor: ana menünün sol altında küçük yazı
+    void OnGUI()
+    {
+        GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 14 };
+        style.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
+        string credits = "Müzik: \"Voxel Revolution\" Kevin MacLeod (incompetech.com), CC BY 4.0 · Sesler: Kenney.nl (CC0)";
+        GUI.Label(new Rect(10, Screen.height - 28, 1000, 24), credits, style);
+    }
+
     private void QuitGame()
     {
         Debug.Log("Çıkış");   // editörde Quit çalışmaz, en azından görelim
