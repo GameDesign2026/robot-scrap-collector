@@ -72,6 +72,7 @@ public class GardenDecor : MonoBehaviour
         DressMarket();
         UpgradeContainer();
         GroundLooks.Apply();
+        MarketLooks.Apply();   // market binası: tuğla, pencere, çatı
         ScatterGrass();
 
         Random.state = oldState;
