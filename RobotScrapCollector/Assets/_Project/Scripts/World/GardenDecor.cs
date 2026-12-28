@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-// SAHİBİ: Hamza — Main'in görünüşünü Kenney modelleriyle güzelleştirir
-// 1) bahçenin dışına ağaç, çalı, taş, çiçek  2) çite tahta çit  3) engel taşlarına gerçek taş
+// SAHİBİ: Hamza — Main'in görünüşünü hazır modellerle güzelleştirir
+// 1) bahçenin dışı: ağaç, çalı, taş, çiçek   2) bahçe içi köşelerde küçük süsler
+// 3) engel taşları: gerçek taş   4) çöpler: Food Kit modelleri
 // Sahneye eklemeye gerek yok: Main açılınca kendini kurar. Modeller Resources/Decor'dan yüklenir.
 // Sadece görünüş değişir: collider'lara, scriptlere, NavMesh'e dokunulmaz.
 public class GardenDecor : MonoBehaviour
@@ -11,12 +12,22 @@ public class GardenDecor : MonoBehaviour
     private const string SceneName = "Main";
     private const int Seed = 2026;   // her oyunda aynı düzen
 
-    private static readonly string[] Trees = { "tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_cone" };
-    private static readonly string[] Bushes = { "plant_bushLarge", "plant_bushDetailed" };
-    private static readonly string[] Rocks = { "rock_largeA", "rock_smallA" };
-    private static readonly string[] Flowers = { "flower_redA", "flower_yellowA", "flower_purpleA" };
-    private static readonly string[] HazardRocks = { "rock_largeA", "rock_largeB", "rock_largeC", "rock_largeD" };
-    private const string FencePiece = "fence_planks";
+    // Quaternius Ultimate Nature Pack
+    private static readonly string[] Trees = { "Nature/CommonTree_1", "Nature/CommonTree_2", "Nature/CommonTree_3", "Nature/CommonTree_4", "Nature/BirchTree_1", "Nature/PineTree_1", "Nature/PineTree_3" };
+    private static readonly string[] Bushes = { "Nature/Bush_1", "Nature/Bush_2", "Nature/BushBerries_1" };
+    private static readonly string[] Rocks = { "Nature/Rock_1", "Nature/Rock_2", "Nature/Rock_Moss_1" };
+    private static readonly string[] Flowers = { "Nature/Flowers", "Nature/Flowers", "Nature/Plant_3", "Nature/Grass_2" };
+    private static readonly string[] HazardRocks = { "Nature/Rock_Moss_1", "Nature/Rock_Moss_2", "Nature/Rock_Moss_3", "Nature/Rock_2" };
+    // Bahçe içi süslerin yeri: çöplerin düşebildiği alanın (±17 m) dışında, çitin dibinde.
+    // Kuzeybatı köşesi yok: orada market var.
+    private static readonly Vector3[] GardenCorners =
+    {
+        new Vector3(18.4f, 0f, 18.4f),
+        new Vector3(18.4f, 0f, -18.4f),
+        new Vector3(-18.4f, 0f, -18.4f),
+        new Vector3(18.6f, 0f, -2f),
+        new Vector3(-18.6f, 0f, -7f),
+    };
 
     // Oyun açılınca bir kez: sahne yüklendikçe haber al
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -39,7 +50,7 @@ public class GardenDecor : MonoBehaviour
 
         PlaceTreeRing();
         PlaceFlowerStrip();
-        UpgradeFence();
+        PlaceGardenCorners();
         UpgradeHazardRocks();
 
         Random.state = oldState;
@@ -69,85 +80,33 @@ public class GardenDecor : MonoBehaviour
     // Çitle yol arasındaki ince şerit (20–21 m)
     private void PlaceFlowerStrip()
     {
-        for (float t = -19.5f; t <= 19.5f; t += 1.3f)
+        for (float t = -19.5f; t <= 19.5f; t += 1.6f)
         {
             for (int side = 0; side < 4; side++)
             {
-                if (Random.value < 0.3f) continue;   // biraz boşluk kalsın
-                Vector3 spot = SidePoint(side, Random.Range(20.35f, 20.75f), t + Random.Range(-0.3f, 0.3f));
-                Spawn(Pick(Flowers), spot, Random.Range(0.4f, 0.6f), false);
+                if (Random.value < 0.35f) continue;   // biraz boşluk kalsın
+                Vector3 spot = SidePoint(side, Random.Range(20.4f, 20.7f), t + Random.Range(-0.3f, 0.3f));
+                Spawn(Pick(Flowers), spot, Random.Range(0.35f, 0.5f), false);
             }
         }
     }
 
-    // Kare halkanın bir kenarında nokta: 0 kuzey, 1 güney, 2 doğu, 3 batı
-    private Vector3 SidePoint(int side, float distance, float along)
+    // ===== 2) BAHÇE İÇİ =====
+
+    // Her köşeye küçük bir grup: ortada çalı ya da kütük, yanında çiçekler
+    private void PlaceGardenCorners()
     {
-        switch (side)
+        foreach (Vector3 center in GardenCorners)
         {
-            case 0: return new Vector3(along, 0f, distance);
-            case 1: return new Vector3(along, 0f, -distance);
-            case 2: return new Vector3(distance, 0f, along);
-            default: return new Vector3(-distance, 0f, along);
-        }
-    }
+            if (Random.value < 0.7f) Spawn(Pick(Bushes), center, Random.Range(0.7f, 0.9f), true);
+            else Spawn("Nature/TreeStump", center, 0.5f, true);
 
-    // Modeli koy, boyunu 'height' metreye ayarla, tabanını yere oturt
-    private void Spawn(string modelName, Vector3 spot, float height, bool castShadow)
-    {
-        GameObject copy = Load(modelName, transform);
-        if (copy == null) return;
-
-        copy.transform.position = spot;
-        copy.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * copy.transform.rotation;
-
-        Bounds b = LocalBounds(copy, transform);
-        copy.transform.localScale *= height / Mathf.Max(b.size.y, 0.001f);
-        SitOnGround(copy, transform, spot.x, spot.z, 0f);
-
-        if (!castShadow) SetShadows(copy, false);
-    }
-
-    // ===== 2) ÇİT =====
-
-    // Her 10 m'lik çit parçasının küplerini gizle, yerine 4 tahta çit koy
-    private void UpgradeFence()
-    {
-        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
-        {
-            // Çit parçasını çocuklarının adından tanı (FenceSegment prefabı)
-            if (t.Find("Rail_Top") == null || t.Find("Post_A") == null) continue;
-
-            HideRenderers(t);   // collider kalır: robot yine çitten geçemez
-
-            const int pieces = 4;
-            const float length = 10f;
-            for (int i = 0; i < pieces; i++)
+            for (int i = 0; i < 3; i++)
             {
-                GameObject piece = Load(FencePiece, t);
-                if (piece == null) return;
-
-                piece.transform.localPosition = Vector3.zero;
-
-                // Model uzunlamasına Z'deyse 90° çevir: uzun kenar segmentin X'ine otursun
-                Bounds b = LocalBounds(piece, t);
-                bool turned = b.size.z > b.size.x;
-                if (turned)
-                {
-                    piece.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * piece.transform.localRotation;
-                    b = LocalBounds(piece, t);
-                }
-
-                // Uzunluk 2.5 m, yükseklik 1 m (eski çitle aynı)
-                float stretch = (length / pieces) / Mathf.Max(b.size.x, 0.001f);
-                float grow = 1f / Mathf.Max(b.size.y, 0.001f);
-                Vector3 s = piece.transform.localScale;
-                piece.transform.localScale = new Vector3(s.x * stretch, s.y * grow, s.z * grow);
-                if (turned)
-                    piece.transform.localScale = new Vector3(s.x * grow, s.y * grow, s.z * stretch);
-
-                float centerX = (i + 0.5f) * (length / pieces);
-                SitOnGround(piece, t, centerX, 0f, 0f);
+                Vector3 spot = center + new Vector3(Random.Range(-0.9f, 0.9f), 0f, Random.Range(-0.9f, 0.9f));
+                spot.x = Mathf.Clamp(spot.x, -19.3f, 19.3f);   // çitin içinde kalsın
+                spot.z = Mathf.Clamp(spot.z, -19.3f, 19.3f);
+                Spawn("Nature/Flowers", spot, Random.Range(0.35f, 0.45f), false);
             }
         }
     }
@@ -181,7 +140,69 @@ public class GardenDecor : MonoBehaviour
         }
     }
 
+    // ===== 4) ÇÖPLER =====
+
+    // TrashItem Awake'te çağırır: çöpün küpünü gizle, yerine Food Kit modeli koy
+    public static void DressTrash(Transform visual, string objectName)
+    {
+        string model = null;
+        if (objectName.Contains("Apple")) model = "Food/apple";
+        else if (objectName.Contains("Can")) model = "Food/soda-can-crushed";
+        else if (objectName.Contains("Coffee")) model = "Food/cup-coffee";
+        if (model == null) return;   // telefon gibi modeli olmayanlar olduğu gibi kalır
+
+        GameObject prefab = Resources.Load<GameObject>("Decor/" + model);
+        if (prefab == null) return;
+
+        Renderer old = visual.GetComponent<Renderer>();
+        if (old == null) return;
+        Bounds oldBounds = LocalBounds(old.gameObject, visual);
+        old.enabled = false;
+
+        // Modeli Visual'ın çocuğu yap: büyüme, sallanma, gizlenme kendiliğinden ona da uygulanır
+        GameObject copy = Instantiate(prefab, visual);
+        copy.transform.localPosition = Vector3.zero;
+
+        // Eski küpün en büyük kenarına getir (biraz büyük, uzaktan seçilsin)
+        Bounds b = LocalBounds(copy, visual);
+        float oldSize = Mathf.Max(oldBounds.size.x, Mathf.Max(oldBounds.size.y, oldBounds.size.z));
+        float newSize = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+        copy.transform.localScale *= oldSize * 1.2f / Mathf.Max(newSize, 0.001f);
+
+        // Ortasını eski küpün ortasına koy
+        b = LocalBounds(copy, visual);
+        copy.transform.position += visual.TransformVector(oldBounds.center - b.center);
+    }
+
     // ===== YARDIMCILAR =====
+
+    // Modeli koy, boyunu 'height' metreye ayarla, tabanını yere oturt
+    private void Spawn(string modelName, Vector3 spot, float height, bool castShadow)
+    {
+        GameObject copy = Load(modelName, transform);
+        if (copy == null) return;
+
+        copy.transform.position = spot;
+        copy.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * copy.transform.rotation;
+
+        Bounds b = LocalBounds(copy, transform);
+        copy.transform.localScale *= height / Mathf.Max(b.size.y, 0.001f);
+        SitOnGround(copy, transform, spot.x, spot.z, 0f);
+
+        if (!castShadow) SetShadows(copy, false);
+    }
+
+    // Kare halkanın bir kenarında nokta: 0 kuzey, 1 güney, 2 doğu, 3 batı
+    private Vector3 SidePoint(int side, float distance, float along)
+    {
+        switch (side)
+        {
+            case 0: return new Vector3(along, 0f, distance);
+            case 1: return new Vector3(along, 0f, -distance);
+            case 2: return new Vector3(distance, 0f, along);
+            default: return new Vector3(-distance, 0f, along);
+        }
+    }
 
     private string Pick(string[] names)
     {
@@ -200,7 +221,7 @@ public class GardenDecor : MonoBehaviour
     }
 
     // Objenin bütün parçalarını kapsayan kutu, 'space'in kendi eksenlerinde
-    private Bounds LocalBounds(GameObject go, Transform space)
+    private static Bounds LocalBounds(GameObject go, Transform space)
     {
         Renderer[] parts = go.GetComponentsInChildren<Renderer>();
         bool first = true;

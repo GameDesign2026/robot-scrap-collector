@@ -25,13 +25,13 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadScene(gameSceneName);
     }
 
-    // Müzik lisansı isim vermeyi istiyor: ana menünün sol altında küçük yazı
+    // Müzik lisansı isim vermeyi istiyor: ana menünün sol üstünde küçük yazı
     void OnGUI()
     {
-        GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 14 };
-        style.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
-        string credits = "Müzik: \"Voxel Revolution\" Kevin MacLeod (incompetech.com), CC BY 4.0 · Sesler ve modeller: Kenney.nl (CC0)";
-        GUI.Label(new Rect(10, Screen.height - 28, 1000, 24), credits, style);
+        GUIStyle style = new GUIStyle(GUI.skin.label) { fontSize = 13 };
+        style.normal.textColor = new Color(1f, 1f, 1f, 0.75f);
+        GUI.Label(new Rect(10, 8, 700, 20), "Müzik: \"Voxel Revolution\" Kevin MacLeod (incompetech.com), CC BY 4.0", style);
+        GUI.Label(new Rect(10, 26, 700, 20), "Sesler ve modeller: Kenney.nl, Quaternius (CC0)", style);
     }
 
     private void QuitGame()

@@ -43,6 +43,7 @@ public class TrashItem : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         visualRenderer = visual.GetComponent<Renderer>();
+        GardenDecor.DressTrash(visual, gameObject.name);   // W12: Food Kit modeli
         groundLayer = LayerMask.NameToLayer("Ground");
 
         if (data == null)
