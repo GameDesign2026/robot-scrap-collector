@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 // 1) bahçenin dışı: ağaç, çalı, taş, çiçek   2) bahçe içi köşelerde küçük süsler
 // 3) engel taşları: gerçek taş   4) çöpler: Food Kit modelleri
 // 5) yol lambaları ve çöp konteynerleri   6) market tentesi   7) konteyner   8) gökyüzü
+// 9) zemin: çim, toprak, yağ, patika, yollar (GroundLooks.cs)   10) çim öbekleri
 // Sahneye eklemeye gerek yok: Main açılınca kendini kurar. Modeller Resources/Decor'dan yüklenir.
 // Sadece görünüş değişir: collider'lara, scriptlere, NavMesh'e dokunulmaz.
 public class GardenDecor : MonoBehaviour
@@ -18,6 +19,7 @@ public class GardenDecor : MonoBehaviour
     private static readonly string[] Bushes = { "Nature/Bush_1", "Nature/Bush_2", "Nature/BushBerries_1" };
     private static readonly string[] Rocks = { "Nature/Rock_1", "Nature/Rock_2", "Nature/Rock_Moss_1" };
     private static readonly string[] Flowers = { "Nature/Flowers", "Nature/Flowers", "Nature/Plant_3", "Nature/Grass_2" };
+    private static readonly string[] GrassTufts = { "Nature/Grass", "Nature/Grass_Short", "Nature/Grass_2" };
     private static readonly string[] HazardRocks = { "Nature/Rock_Moss_1", "Nature/Rock_Moss_2", "Nature/Rock_Moss_3" };
     // Kenney City Kit modelleri
     private const string Lamp = "Roads/light-curved";
@@ -26,6 +28,7 @@ public class GardenDecor : MonoBehaviour
     private const string ShippingContainer = "Industrial/shipping-container-a";
 
     private const float LampHeight = 4.5f;
+    private const float MaxRockHeight = 0.6f;   // engel taşlarının en fazla boyu
     private Light[] lampLights;   // akşam yanacak ışıklar
     private DayClock clock;
 
@@ -68,6 +71,8 @@ public class GardenDecor : MonoBehaviour
         PlaceDumpsters();
         DressMarket();
         UpgradeContainer();
+        GroundLooks.Apply();
+        ScatterGrass();
 
         Random.state = oldState;
         clock = FindFirstObjectByType<DayClock>();
@@ -160,6 +165,23 @@ public class GardenDecor : MonoBehaviour
             float oldWidth = Mathf.Max(old.size.x, old.size.z);
             float newWidth = Mathf.Max(b.size.x, b.size.z);
             model.transform.localScale *= oldWidth * 1.15f / Mathf.Max(newWidth, 0.001f);
+
+            // Uzun taş modelleri dev görünmesin: boyu en fazla 0.6 m
+            b = LocalBounds(model, wobble);
+            if (b.size.y > MaxRockHeight)
+            {
+                // Modelin hangi kendi ekseni yukarı bakıyorsa onu kısalt (bazı modeller yatık gelir)
+                Vector3 up = wobble.up;
+                float dx = Mathf.Abs(Vector3.Dot(model.transform.right, up));
+                float dy = Mathf.Abs(Vector3.Dot(model.transform.up, up));
+                float dz = Mathf.Abs(Vector3.Dot(model.transform.forward, up));
+                float k = MaxRockHeight / b.size.y;
+                Vector3 s = model.transform.localScale;
+                if (dy >= dx && dy >= dz) s.y *= k;
+                else if (dz >= dx) s.z *= k;
+                else s.x *= k;
+                model.transform.localScale = s;
+            }
 
             SitOnGround(model, wobble, old.center.x, old.center.z, 0f);
         }
@@ -292,6 +314,58 @@ public class GardenDecor : MonoBehaviour
         if (Mathf.Abs(model.transform.eulerAngles.y - 90f) < 1f) ratio = new Vector3(ratio.z, ratio.y, ratio.x);
         model.transform.localScale = Vector3.Scale(s, ratio);
         SitOnGround(model, transform, target.center.x, target.center.z, target.min.y);
+    }
+
+    // ===== 10) ÇİM ÖBEKLERİ =====
+
+    // Bahçeye ve dışarıya alçak çim öbekleri: yol, patika, çamur, yağ, taş ve marketin üstüne gelmesin
+    private void ScatterGrass()
+    {
+        System.Collections.Generic.List<Bounds> keepClear = new System.Collections.Generic.List<Bounds>();
+        AddBounds(keepClear, "GroundDetails", 1.6f);   // çamur yağmurda büyüyor: geniş pay bırak
+        AddBounds(keepClear, "Props", 1f);
+        AddBounds(keepClear, "Factory", 1f);
+        foreach (RockHazard rock in FindObjectsByType<RockHazard>(FindObjectsSortMode.None))
+            keepClear.Add(new Bounds(rock.transform.position, new Vector3(2.4f, 10f, 2.4f)));
+
+        // Bahçenin içi
+        int placed = 0;
+        for (int tries = 0; tries < 400 && placed < 110; tries++)
+        {
+            Vector3 spot = new Vector3(Random.Range(-19f, 19f), 0f, Random.Range(-19f, 19f));
+            if (IsBlocked(spot, keepClear)) continue;
+            Spawn(Pick(GrassTufts), spot, Random.Range(0.2f, 0.35f), false);
+            placed++;
+        }
+
+        // Dışarıdaki halka (yolun ötesi)
+        for (int i = 0; i < 90; i++)
+        {
+            Vector3 spot = SidePoint(Random.Range(0, 4), Random.Range(25.6f, 29.5f), Random.Range(-29f, 29f));
+            Spawn(Pick(GrassTufts), spot, Random.Range(0.25f, 0.4f), false);
+        }
+    }
+
+    // Bir objenin altındaki bütün görünen parçaların kutularını listeye ekle (biraz büyüterek)
+    private void AddBounds(System.Collections.Generic.List<Bounds> list, string path, float grow)
+    {
+        GameObject root = GameObject.Find(path);
+        if (root == null) return;
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds b = r.bounds;
+            b.size = new Vector3(b.size.x * grow + 0.6f, 10f, b.size.z * grow + 0.6f);
+            list.Add(b);
+        }
+    }
+
+    private bool IsBlocked(Vector3 spot, System.Collections.Generic.List<Bounds> list)
+    {
+        foreach (Bounds b in list)
+        {
+            if (b.Contains(new Vector3(spot.x, b.center.y, spot.z))) return true;
+        }
+        return false;
     }
 
     // ===== 8) GÖKYÜZÜ =====
