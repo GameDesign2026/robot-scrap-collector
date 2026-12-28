@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 // SAHİBİ: Hamza — Main'in görünüşünü hazır modellerle güzelleştirir
 // 1) bahçenin dışı: ağaç, çalı, taş, çiçek   2) bahçe içi köşelerde küçük süsler
 // 3) engel taşları: gerçek taş   4) çöpler: Food Kit modelleri
+// 5) yol lambaları ve çöp konteynerleri   6) market tentesi   7) konteyner   8) gökyüzü
 // Sahneye eklemeye gerek yok: Main açılınca kendini kurar. Modeller Resources/Decor'dan yüklenir.
 // Sadece görünüş değişir: collider'lara, scriptlere, NavMesh'e dokunulmaz.
 public class GardenDecor : MonoBehaviour
@@ -17,7 +18,17 @@ public class GardenDecor : MonoBehaviour
     private static readonly string[] Bushes = { "Nature/Bush_1", "Nature/Bush_2", "Nature/BushBerries_1" };
     private static readonly string[] Rocks = { "Nature/Rock_1", "Nature/Rock_2", "Nature/Rock_Moss_1" };
     private static readonly string[] Flowers = { "Nature/Flowers", "Nature/Flowers", "Nature/Plant_3", "Nature/Grass_2" };
-    private static readonly string[] HazardRocks = { "Nature/Rock_Moss_1", "Nature/Rock_Moss_2", "Nature/Rock_Moss_3", "Nature/Rock_2" };
+    private static readonly string[] HazardRocks = { "Nature/Rock_Moss_1", "Nature/Rock_Moss_2", "Nature/Rock_Moss_3" };
+    // Kenney City Kit modelleri
+    private const string Lamp = "Roads/light-curved";
+    private const string Dumpster = "Roads/dumpster";
+    private const string Awning = "Commercial/detail-awning-wide";
+    private const string ShippingContainer = "Industrial/shipping-container-a";
+
+    private const float LampHeight = 4.5f;
+    private Light[] lampLights;   // akşam yanacak ışıklar
+    private DayClock clock;
+
     // Bahçe içi süslerin yeri: çöplerin düşebildiği alanın (±17 m) dışında, çitin dibinde.
     // Kuzeybatı köşesi yok: orada market var.
     private static readonly Vector3[] GardenCorners =
@@ -38,6 +49,7 @@ public class GardenDecor : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        ApplySky();   // menüde de oyunda da aynı gökyüzü
         if (scene.name != SceneName) return;
         new GameObject("GardenDecor").AddComponent<GardenDecor>();
     }
@@ -52,8 +64,21 @@ public class GardenDecor : MonoBehaviour
         PlaceFlowerStrip();
         PlaceGardenCorners();
         UpgradeHazardRocks();
+        PlaceStreetLamps();
+        PlaceDumpsters();
+        DressMarket();
+        UpgradeContainer();
 
         Random.state = oldState;
+        clock = FindFirstObjectByType<DayClock>();
+    }
+
+    // Lambalar akşam yavaşça yansın (16:30 → 18:30)
+    void Update()
+    {
+        if (lampLights == null || clock == null) return;
+        float glow = Mathf.InverseLerp(16.5f, 18.5f, clock.GetHour());
+        foreach (Light l in lampLights) l.intensity = glow * 2f;
     }
 
     // ===== 1) BAHÇENİN DIŞI =====
@@ -174,7 +199,141 @@ public class GardenDecor : MonoBehaviour
         copy.transform.position += visual.TransformVector(oldBounds.center - b.center);
     }
 
+    // ===== 5) YOL LAMBALARI VE ÇÖP KONTEYNERLERİ =====
+
+    // Yolların dış kenarına, kolu bahçeye bakan lambalar (yol 21–25 m arası)
+    private void PlaceStreetLamps()
+    {
+        System.Collections.Generic.List<Light> lights = new System.Collections.Generic.List<Light>();
+        float[] spots = { -15f, -5f, 5f, 15f };
+        float[] yaws = { 0f, 180f, 90f, -90f };   // kuzey, güney, doğu, batı: kol hep içeri baksın
+
+        for (int side = 0; side < 4; side++)
+        {
+            foreach (float along in spots)
+            {
+                Vector3 pos = SidePoint(side, 25.4f, along);
+                GameObject lamp = SpawnFixed(Lamp, pos, yaws[side], LampHeight);
+                if (lamp == null) return;
+
+                // Lambanın başı: direğin tepesinde, kolun ucunda (modelin ölçüsüne göre)
+                Vector3 head = pos + Quaternion.Euler(0f, yaws[side], 0f) * new Vector3(0f, LampHeight * 0.9f, -LampHeight * 0.29f);
+                Light l = new GameObject("LampLight").AddComponent<Light>();
+                l.transform.SetParent(lamp.transform, true);
+                l.transform.position = head;
+                l.type = LightType.Point;
+                l.range = 8f;
+                l.color = new Color(1f, 0.82f, 0.55f);
+                l.intensity = 0f;
+                l.shadows = LightShadows.None;
+                lights.Add(l);
+            }
+        }
+        lampLights = lights.ToArray();
+    }
+
+    // Kaldırıma iki çöp konteyneri: hurda toplayan bir oyuna yakışır
+    private void PlaceDumpsters()
+    {
+        SpawnFixed(Dumpster, SidePoint(0, 25.9f, 10f), 180f, 1.3f);
+        SpawnFixed(Dumpster, SidePoint(2, 25.9f, -10f), 90f, 1.3f);
+    }
+
+    // ===== 6) MARKET TENTESİ =====
+
+    // Kapının üstüne yeşil tente: duvar yüzü z = 9.0, kapı x −15.5…−12.5, tabela 3.1 m'den başlıyor
+    private void DressMarket()
+    {
+        GameObject awning = Load(Awning, transform);
+        if (awning == null) return;
+        awning.transform.position = Vector3.zero;
+
+        Bounds b = LocalBounds(awning, transform);
+        Vector3 s = awning.transform.localScale;
+        awning.transform.localScale = new Vector3(
+            s.x * 4.2f / Mathf.Max(b.size.x, 0.001f),    // 4.2 m geniş (kapıdan biraz geniş)
+            s.y * 3.0f / Mathf.Max(b.size.y, 0.001f),    // üstü 3 m'de, tabelanın altında
+            s.z * 1.4f / Mathf.Max(b.size.z, 0.001f));   // 1.4 m dışarı çıksın
+
+        // Arka kenarı duvara yapışsın, ortası kapının ortasında
+        b = LocalBounds(awning, transform);
+        Vector3 shift = new Vector3(-14f - b.center.x, 0f - b.min.y, 9.0f - b.max.z);
+        awning.transform.position += shift;
+    }
+
+    // ===== 7) KONTEYNER =====
+
+    // Bahçedeki gri kutu konteyneri gerçek bir yük konteyneriyle değiştir (collider kalır)
+    private void UpgradeContainer()
+    {
+        GameObject old = GameObject.Find("Props/Container");
+        if (old == null) return;
+        Renderer r = old.GetComponent<Renderer>();
+        if (r == null) return;
+
+        Bounds target = r.bounds;
+        r.enabled = false;
+
+        GameObject model = Load(ShippingContainer, transform);
+        if (model == null) return;
+        model.transform.position = target.center;
+
+        // Model eski kutunun tam ölçüsüne gelsin
+        Bounds b = LocalBounds(model, transform);
+        if ((b.size.x > b.size.z) != (target.size.x > target.size.z))
+        {
+            model.transform.rotation = Quaternion.Euler(0f, 90f, 0f) * model.transform.rotation;
+            b = LocalBounds(model, transform);
+        }
+        Vector3 s = model.transform.localScale;
+        Vector3 ratio = new Vector3(target.size.x / Mathf.Max(b.size.x, 0.001f),
+                                    target.size.y / Mathf.Max(b.size.y, 0.001f),
+                                    target.size.z / Mathf.Max(b.size.z, 0.001f));
+        if (Mathf.Abs(model.transform.eulerAngles.y - 90f) < 1f) ratio = new Vector3(ratio.z, ratio.y, ratio.x);
+        model.transform.localScale = Vector3.Scale(s, ratio);
+        SitOnGround(model, transform, target.center.x, target.center.z, target.min.y);
+    }
+
+    // ===== 8) GÖKYÜZÜ =====
+
+    // Unity'nin güneşe bağlı gökyüzü, oyunun renklerine göre: güneş döndükçe sabah mavi, akşam turuncu olur
+    private static void ApplySky()
+    {
+        Shader shader = Shader.Find("Skybox/Procedural");
+        if (shader == null) return;
+
+        Material sky = new Material(shader);
+        sky.SetFloat("_SunDisk", 2f);               // yumuşak güneş
+        sky.SetFloat("_SunSize", 0.05f);
+        sky.SetFloat("_SunSizeConvergence", 4f);
+        sky.SetFloat("_AtmosphereThickness", 0.75f);
+        sky.SetColor("_SkyTint", new Color(0.42f, 0.6f, 0.95f));
+        sky.SetColor("_GroundColor", new Color(0.42f, 0.45f, 0.4f));
+        sky.SetFloat("_Exposure", 1.2f);
+
+        RenderSettings.skybox = sky;   // ortam ışığına dokunmuyoruz: sahne eskisi kadar aydınlık kalsın
+    }
+
     // ===== YARDIMCILAR =====
+
+    // Modeli sabit yöne bakacak şekilde koy, boyunu ayarla, yere oturt
+    private GameObject SpawnFixed(string modelName, Vector3 spot, float yaw, float height)
+    {
+        GameObject copy = Load(modelName, transform);
+        if (copy == null) return null;
+
+        copy.transform.position = spot;
+        copy.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * copy.transform.rotation;
+
+        Bounds b = LocalBounds(copy, transform);
+        copy.transform.localScale *= height / Mathf.Max(b.size.y, 0.001f);
+
+        // Direk tam 'spot'ta dursun diye sadece yüksekliği düzelt
+        b = LocalBounds(copy, transform);
+        copy.transform.position += Vector3.up * (spot.y - b.min.y);
+        return copy;
+    }
+
 
     // Modeli koy, boyunu 'height' metreye ayarla, tabanını yere oturt
     private void Spawn(string modelName, Vector3 spot, float height, bool castShadow)
