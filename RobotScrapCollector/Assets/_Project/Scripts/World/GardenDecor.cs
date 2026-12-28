@@ -2,9 +2,10 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
-// SAHİBİ: Hamza — bahçenin dışını ağaç, çalı, taş ve çiçekle süsler
-// Sahneye eklemeye gerek yok: Main açılınca kendini kurar.
-// Modeller Resources/Decor'dan yüklenir. Hepsi bahçenin dışında, collider yok: oyuna karışmaz.
+// SAHİBİ: Hamza — Main'in görünüşünü Kenney modelleriyle güzelleştirir
+// 1) bahçenin dışına ağaç, çalı, taş, çiçek  2) çite tahta çit  3) engel taşlarına gerçek taş
+// Sahneye eklemeye gerek yok: Main açılınca kendini kurar. Modeller Resources/Decor'dan yüklenir.
+// Sadece görünüş değişir: collider'lara, scriptlere, NavMesh'e dokunulmaz.
 public class GardenDecor : MonoBehaviour
 {
     private const string SceneName = "Main";
@@ -14,6 +15,8 @@ public class GardenDecor : MonoBehaviour
     private static readonly string[] Bushes = { "plant_bushLarge", "plant_bushDetailed" };
     private static readonly string[] Rocks = { "rock_largeA", "rock_smallA" };
     private static readonly string[] Flowers = { "flower_redA", "flower_yellowA", "flower_purpleA" };
+    private static readonly string[] HazardRocks = { "rock_largeA", "rock_largeB", "rock_largeC", "rock_largeD" };
+    private const string FencePiece = "fence_planks";
 
     // Oyun açılınca bir kez: sahne yüklendikçe haber al
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -36,9 +39,13 @@ public class GardenDecor : MonoBehaviour
 
         PlaceTreeRing();
         PlaceFlowerStrip();
+        UpgradeFence();
+        UpgradeHazardRocks();
 
         Random.state = oldState;
     }
+
+    // ===== 1) BAHÇENİN DIŞI =====
 
     // Yolun dışındaki halka (yol 21–25 m, zemin 30 m'ye kadar)
     private void PlaceTreeRing()
@@ -85,39 +92,152 @@ public class GardenDecor : MonoBehaviour
         }
     }
 
+    // Modeli koy, boyunu 'height' metreye ayarla, tabanını yere oturt
+    private void Spawn(string modelName, Vector3 spot, float height, bool castShadow)
+    {
+        GameObject copy = Load(modelName, transform);
+        if (copy == null) return;
+
+        copy.transform.position = spot;
+        copy.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * copy.transform.rotation;
+
+        Bounds b = LocalBounds(copy, transform);
+        copy.transform.localScale *= height / Mathf.Max(b.size.y, 0.001f);
+        SitOnGround(copy, transform, spot.x, spot.z, 0f);
+
+        if (!castShadow) SetShadows(copy, false);
+    }
+
+    // ===== 2) ÇİT =====
+
+    // Her 10 m'lik çit parçasının küplerini gizle, yerine 4 tahta çit koy
+    private void UpgradeFence()
+    {
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            // Çit parçasını çocuklarının adından tanı (FenceSegment prefabı)
+            if (t.Find("Rail_Top") == null || t.Find("Post_A") == null) continue;
+
+            HideRenderers(t);   // collider kalır: robot yine çitten geçemez
+
+            const int pieces = 4;
+            const float length = 10f;
+            for (int i = 0; i < pieces; i++)
+            {
+                GameObject piece = Load(FencePiece, t);
+                if (piece == null) return;
+
+                piece.transform.localPosition = Vector3.zero;
+
+                // Model uzunlamasına Z'deyse 90° çevir: uzun kenar segmentin X'ine otursun
+                Bounds b = LocalBounds(piece, t);
+                bool turned = b.size.z > b.size.x;
+                if (turned)
+                {
+                    piece.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * piece.transform.localRotation;
+                    b = LocalBounds(piece, t);
+                }
+
+                // Uzunluk 2.5 m, yükseklik 1 m (eski çitle aynı)
+                float stretch = (length / pieces) / Mathf.Max(b.size.x, 0.001f);
+                float grow = 1f / Mathf.Max(b.size.y, 0.001f);
+                Vector3 s = piece.transform.localScale;
+                piece.transform.localScale = new Vector3(s.x * stretch, s.y * grow, s.z * grow);
+                if (turned)
+                    piece.transform.localScale = new Vector3(s.x * grow, s.y * grow, s.z * stretch);
+
+                float centerX = (i + 0.5f) * (length / pieces);
+                SitOnGround(piece, t, centerX, 0f, 0f);
+            }
+        }
+    }
+
+    // ===== 3) ENGEL TAŞLARI =====
+
+    // Nazife'nin taşlarındaki basık küreyi gizle, yerine gerçek taş modeli koy
+    private void UpgradeHazardRocks()
+    {
+        foreach (RockHazard rock in FindObjectsByType<RockHazard>(FindObjectsSortMode.None))
+        {
+            Transform visual = rock.transform.Find("Wobble/Visual");
+            if (visual == null) continue;
+
+            Transform wobble = visual.parent;   // sallanma animasyonu bunu oynatıyor
+            Bounds old = LocalBounds(visual.gameObject, wobble);
+            HideRenderers(visual);
+
+            GameObject model = Load(Pick(HazardRocks), wobble);
+            if (model == null) continue;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * model.transform.localRotation;
+
+            // Eski taşın genişliğine getir (biraz daha büyük, göze çarpsın)
+            Bounds b = LocalBounds(model, wobble);
+            float oldWidth = Mathf.Max(old.size.x, old.size.z);
+            float newWidth = Mathf.Max(b.size.x, b.size.z);
+            model.transform.localScale *= oldWidth * 1.15f / Mathf.Max(newWidth, 0.001f);
+
+            SitOnGround(model, wobble, old.center.x, old.center.z, 0f);
+        }
+    }
+
+    // ===== YARDIMCILAR =====
+
     private string Pick(string[] names)
     {
         return names[Random.Range(0, names.Length)];
     }
 
-    // Modeli koy, boyunu 'height' metreye ayarla, tabanını yere oturt
-    private void Spawn(string modelName, Vector3 spot, float height, bool castShadow)
+    private GameObject Load(string modelName, Transform parent)
     {
         GameObject prefab = Resources.Load<GameObject>("Decor/" + modelName);
         if (prefab == null)
         {
             Debug.LogWarning("Model bulunamadı: Resources/Decor/" + modelName);
-            return;
+            return null;
         }
+        return Instantiate(prefab, parent);
+    }
 
-        GameObject copy = Instantiate(prefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
-
-        Renderer[] parts = copy.GetComponentsInChildren<Renderer>();
-        if (parts.Length == 0) return;
-
-        Bounds bounds = parts[0].bounds;
+    // Objenin bütün parçalarını kapsayan kutu, 'space'in kendi eksenlerinde
+    private Bounds LocalBounds(GameObject go, Transform space)
+    {
+        Renderer[] parts = go.GetComponentsInChildren<Renderer>();
+        bool first = true;
+        Bounds result = new Bounds();
         foreach (Renderer part in parts)
         {
-            bounds.Encapsulate(part.bounds);
-            if (!castShadow) part.shadowCastingMode = ShadowCastingMode.Off;
+            Bounds w = part.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = new Vector3(
+                    (i & 1) == 0 ? w.min.x : w.max.x,
+                    (i & 2) == 0 ? w.min.y : w.max.y,
+                    (i & 4) == 0 ? w.min.z : w.max.z);
+                Vector3 local = space.InverseTransformPoint(corner);
+                if (first) { result = new Bounds(local, Vector3.zero); first = false; }
+                else result.Encapsulate(local);
+            }
         }
+        return result;
+    }
 
-        // Modelin gerçek boyu ne olursa olsun istediğimiz boya getir
-        float scale = height / Mathf.Max(bounds.size.y, 0.001f);
-        copy.transform.localScale *= scale;
+    // Objeyi 'space' içinde (x, z) noktasına ortala, tabanını groundY'ye oturt
+    private void SitOnGround(GameObject go, Transform space, float x, float z, float groundY)
+    {
+        Bounds b = LocalBounds(go, space);
+        Vector3 shift = new Vector3(x - b.center.x, groundY - b.min.y, z - b.center.z);
+        go.transform.position += space.TransformVector(shift);
+    }
 
-        // Büyütünce taban kayar: tekrar yere oturt
-        float bottom = spot.y + (bounds.min.y - spot.y) * scale;
-        copy.transform.position += Vector3.up * (spot.y - bottom);
+    private void HideRenderers(Transform root)
+    {
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>()) r.enabled = false;
+    }
+
+    private void SetShadows(GameObject go, bool on)
+    {
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+            r.shadowCastingMode = on ? ShadowCastingMode.On : ShadowCastingMode.Off;
     }
 }
